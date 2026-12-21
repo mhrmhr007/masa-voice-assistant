@@ -42,7 +42,12 @@ class AndroidSpeechInput(context: Context) {
         }
 
         val activeGeneration = ++sessionGeneration
-        val activeRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
+        val activeRecognizer = try {
+            SpeechRecognizer.createSpeechRecognizer(appContext)
+        } catch (_: RuntimeException) {
+            onFailure(SpeechRecognizer.ERROR_CLIENT)
+            return
+        }
         recognizer = activeRecognizer
         activeRecognizer.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
