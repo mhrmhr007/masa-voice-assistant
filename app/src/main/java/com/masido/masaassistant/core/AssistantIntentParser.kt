@@ -1,5 +1,6 @@
 package com.masido.masaassistant.core
 
+import java.text.Normalizer
 import java.util.Locale
 
 /**
@@ -14,14 +15,38 @@ enum class AssistantIntent {
 
 object AssistantIntentParser {
     fun parse(input: String): AssistantIntent {
-        val normalized = input.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+        val normalized = normalize(input)
         if (normalized.isEmpty()) return AssistantIntent.UNKNOWN
+
         return when (normalized) {
-            "open settings", "settings", "افتح الاعدادات", "افتح الإعدادات", "الإعدادات" ->
-                AssistantIntent.OPEN_SETTINGS
-            "check device status", "device status", "حالة الجهاز", "افحص حالة الجهاز" ->
-                AssistantIntent.CHECK_DEVICE_STATUS
+            "open settings",
+            "open android settings",
+            "settings",
+            "settings please",
+            "افتح الاعدادات",
+            "افتح لي الاعدادات",
+            "افتح اعدادات الجهاز",
+            "الاعدادات" -> AssistantIntent.OPEN_SETTINGS
+
+            "check device status",
+            "check my device status",
+            "device status",
+            "حالة الجهاز",
+            "افحص حالة الجهاز",
+            "اعرض حالة الجهاز" -> AssistantIntent.CHECK_DEVICE_STATUS
+
             else -> AssistantIntent.UNKNOWN
         }
+    }
+
+    private fun normalize(input: String): String {
+        val compatibilityNormalized = Normalizer.normalize(input, Normalizer.Form.NFKC)
+            .lowercase(Locale.ROOT)
+
+        return compatibilityNormalized
+            .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+            .replace(Regex("[\\p{Punct}،؛؟！。，]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
     }
 }
