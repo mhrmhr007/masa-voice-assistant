@@ -66,7 +66,7 @@ Unknown input must never be interpreted as permission to execute an arbitrary sh
 
 ### 4.1 Speech recognition
 
-Use Android `SpeechRecognizer` through a platform adapter, with lifecycle-safe creation, cancellation, and destruction. Request `RECORD_AUDIO` only when the user starts a voice feature and explain why it is needed. Handle denial, permanent denial, missing recognition service, network-required recognizers, no-match, timeout, recognizer-busy, and service-disconnected outcomes.
+Use Android `SpeechRecognizer` through a platform adapter, with lifecycle-safe creation, cancellation, and destruction. Request `RECORD_AUDIO` only when the user starts a voice feature, explain the foreground-only use in an in-app rationale, and obtain Android runtime permission after the user confirms. Handle denial, permanent denial, missing recognition service, network-required recognizers, no-match, timeout, recognizer-busy, and service-disconnected outcomes.
 
 - Never start hidden or continuous background listening.
 - Never retain raw audio by default.
