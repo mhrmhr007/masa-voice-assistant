@@ -43,7 +43,7 @@ The repository CI is verification-only. It does not assemble, sign, upload, or d
 
 ## Security and privacy
 
-The microphone is accessed only after the user presses the voice button and grants Android's runtime permission. Active voice sessions are cancelled when the app leaves the foreground. No raw audio is persisted by the application. Do not commit API keys, signing keys, or local configuration. No root access or permission bypass is required.
+The microphone is accessed only after the user presses the voice button and grants Android's runtime permission. The app requests offline recognition where supported, but the installed Android recognition service may process audio according to its own provider and device settings. Active voice sessions are cancelled when the app leaves the foreground. MASA does not persist raw audio. Do not commit API keys, signing keys, or local configuration. No root access or permission bypass is required.
 
 ## License
 
