@@ -1,26 +1,29 @@
 # MASA Voice Assistant
 
-Native Android assistant foundation built with Kotlin and Jetpack Compose.
+Native Android assistant built with Kotlin and Jetpack Compose.
 
 ## Product direction
 
 - Independent project; not coupled to MIDO or other MASA repositories.
 - Arabic and English interaction, prioritizing natural Egyptian Arabic.
-- Feminine voice as the preferred speech persona when available.
+- Feminine voice is the preferred product direction; the current implementation uses the Android system voice available for the selected language.
 - Local-first commands with optional, user-configured cloud AI.
 - Device actions are permission-scoped, auditable, and use supported Android APIs.
 
 ## Current implementation
 
 - Native Android app scaffold (Kotlin, Compose Material 3).
-- Basic chat-style text interface.
+- Arabic/English chat-style text interface and language selection for speech.
 - Allow-listed local intent parser for opening Android Settings and identifying an unsupported device-status request.
-- Unit tests for supported parser behavior.
+- User-initiated speech recognition after an explicit Android microphone permission request.
+- Android TextToSpeech output for recognized voice interactions when the selected language is supported.
+- Lifecycle cancellation: active listening and speech output stop when the app leaves the foreground.
+- Unit tests for intent parsing, command routing, and voice-session state transitions.
 - GitHub Actions verification workflow that runs unit tests without packaging an APK.
 
 ## Not implemented yet
 
-Speech recognition, speech synthesis, wake-word detection, floating overlay, AI provider integration, persistent memory, reminders, and device diagnostics remain planned work. The current app does not listen in the background or inspect device data.
+Wake-word detection, background listening, AI provider integration, persistent memory, reminders, floating overlay, and device diagnostics remain planned work. The app does not perform hidden or continuous microphone capture.
 
 ## Engineering specification
 
@@ -40,7 +43,7 @@ The repository CI is verification-only. It does not assemble, sign, upload, or d
 
 ## Security and privacy
 
-No root access is required. Do not commit API keys, signing keys, or local configuration. Request Android permissions only when an implemented feature needs them. Microphone capture must be user-initiated and visible; hidden listening and permission bypasses are prohibited.
+The microphone is accessed only after the user presses the voice button and grants Android's runtime permission. Active voice sessions are cancelled when the app leaves the foreground. No raw audio is persisted by the application. Do not commit API keys, signing keys, or local configuration. No root access or permission bypass is required.
 
 ## License
 
