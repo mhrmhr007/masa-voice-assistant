@@ -45,6 +45,7 @@ object AssistantIntentParser {
 
         return compatibilityNormalized
             .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+            .replace(Regex("[أإآٱ]"), "ا")
             .replace(Regex("[\\p{Punct}،؛؟！。，]+"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
