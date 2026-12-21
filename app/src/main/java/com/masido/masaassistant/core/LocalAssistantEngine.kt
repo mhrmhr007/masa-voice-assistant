@@ -16,7 +16,7 @@ data class AssistantResponse(
 
 class LocalAssistantEngine {
     fun respond(input: String): AssistantResponse {
-        val isArabic = input.any { it in '\u0600'..'\u06FF' }
+        val isArabic = AssistantLanguageDetector.detect(input) == AssistantLanguage.ARABIC
         return when (AssistantCommandRouter.route(input)) {
             AssistantCommand.OPEN_SETTINGS -> AssistantResponse(
                 if (isArabic) "سأفتح إعدادات Android." else "Opening Android Settings.",
