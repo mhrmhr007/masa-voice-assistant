@@ -25,6 +25,19 @@ class AssistantIntentParserTest {
         assertEquals(AssistantIntent.CHECK_DEVICE_STATUS, AssistantIntentParser.parse("اِفْحَصْ حَالَةَ الْجِهَاز"))
     }
 
+    @Test fun recognizesHelpInArabicAndEnglish() {
+        assertEquals(AssistantIntent.SHOW_HELP, AssistantIntentParser.parse("help"))
+        assertEquals(AssistantIntent.SHOW_HELP, AssistantIntentParser.parse("What can you do?"))
+        assertEquals(AssistantIntent.SHOW_HELP, AssistantIntentParser.parse("ماذا تستطيع؟"))
+        assertEquals(AssistantIntent.SHOW_HELP, AssistantIntentParser.parse("ماذا يمكنك أن تفعل"))
+    }
+
+    @Test fun normalizesUnicodePunctuationAndEgyptianSettingsPhrases() {
+        assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("روح للإعدادات…"))
+        assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("افتح الضبط"))
+        assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("GO TO SETTINGS"))
+    }
+
     @Test fun rejectsUnknownAndEmptyCommands() {
         assertEquals(AssistantIntent.UNKNOWN, AssistantIntentParser.parse(""))
         assertEquals(AssistantIntent.UNKNOWN, AssistantIntentParser.parse("   "))
