@@ -28,7 +28,7 @@ The assistant must be transparent about what it can and cannot do. It must not c
 Use clear boundaries and keep Android framework code out of the domain layer.
 
 - **Presentation:** Compose screens, view models/state holders, UI events and accessible Arabic/English labels.
-- **Domain:** command models, intent classification contracts, use cases, policy decisions. Pure Kotlin wherever possible.
+- **Domain:** command models, intent classification contracts, use cases, policy decisions, and the deterministic local response engine. Pure Kotlin wherever possible.
 - **Data:** repositories, preferences, and (later) Room-backed memory. No direct database access from composables.
 - **Platform:** Android intents, SpeechRecognizer, TextToSpeech, permissions, lifecycle, notifications and optional overlay APIs.
 - **AI integration:** provider interfaces and adapters isolated from UI and domain logic.
@@ -193,7 +193,7 @@ An MVP may be considered functionally implemented before a distributable package
 
 ## 13. Current implementation inventory
 
-The repository contains a Compose chat-style screen, Arabic/English language selection, an allow-listed intent parser/router for Settings, help, and an explicitly unsupported device-status request, Arabic/English phrase and Unicode-normalization tests, a pure voice-session state reducer with tests, and Android SpeechRecognizer/TextToSpeech adapters wired to a user-initiated voice flow. The microphone runtime permission is declared and requested only after the user presses the voice button. Active recognition and speech output are cancelled when the app leaves the foreground. Voice output uses the Android system voice for the selected language; a dedicated feminine-voice selection setting is not implemented yet. Provider integration, persistent memory, reminders, overlay, wake-word/background listening, and device diagnostics remain unimplemented.
+The repository contains a Compose chat-style screen, Arabic/English language selection, a deterministic local assistant engine with typed Settings action, Arabic/English help and unsupported device-status responses, an allow-listed intent parser/router, phrase and Unicode-normalization tests, local-engine tests, a pure voice-session state reducer with tests, and Android SpeechRecognizer/TextToSpeech adapters wired to a user-initiated voice flow. The microphone runtime permission is declared and requested only after the user presses the voice button. Active recognition and speech output are cancelled when the app leaves the foreground. Voice output uses the Android system voice for the selected language; a dedicated feminine-voice selection setting is not implemented yet. Provider integration, persistent memory, reminders, overlay, wake-word/background listening, and device diagnostics remain unimplemented.
 
 This inventory must be updated as code changes. Do not mark a feature complete based solely on a design, interface, stub, or successful compilation.
 
