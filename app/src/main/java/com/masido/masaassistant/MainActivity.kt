@@ -236,8 +236,10 @@ private fun MasaAssistantScreen(
             AssistantCommand.OPEN_SETTINGS -> "سأفتح إعدادات Android."
             AssistantCommand.DEVICE_STATUS_NOT_AVAILABLE ->
                 "فحص حالة الجهاز غير متاح بعد. لم أقرأ أي بيانات من جهازك."
+            AssistantCommand.SHOW_HELP ->
+                "أستطيع حالياً فتح إعدادات Android وعرض المساعدة. فحص الجهاز والذكاء الاصطناعي والذاكرة والتذكيرات قيد التطوير."
             AssistantCommand.UNKNOWN ->
-                "لم أتعرف على الأمر. جرّب: افتح الإعدادات أو حالة الجهاز."
+                "لم أتعرف على الأمر. جرّب: افتح الإعدادات، حالة الجهاز، أو قل: مساعدة."
         }
         messages.add(ChatMessage(reply, false))
         input = ""
