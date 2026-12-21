@@ -250,6 +250,7 @@ private fun MasaAssistantScreen(
                     voiceState,
                     VoiceSessionEvent.RESPONSE_READY
                 )
+                voiceStatus = "جارٍ نطق الرد..."
                 val started = onSpeak(
                     reply,
                     languageTag,
