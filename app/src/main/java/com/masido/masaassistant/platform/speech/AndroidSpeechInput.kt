@@ -83,7 +83,7 @@ class AndroidSpeechInput(context: Context) {
             onFailure(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
         } catch (_: RuntimeException) {
             release()
-            onError(SpeechRecognizer.ERROR_CLIENT)
+            onFailure(SpeechRecognizer.ERROR_CLIENT)
         }
     }
 
