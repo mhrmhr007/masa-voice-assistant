@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -38,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -292,8 +295,15 @@ private fun MasaAssistantScreen(
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF080D18)) {
-        Column(
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (languageTag == "ar-EG") {
+            LayoutDirection.Rtl
+        } else {
+            LayoutDirection.Ltr
+        }
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF080D18)) {
+            Column(
             modifier = Modifier.fillMaxSize().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -356,6 +366,7 @@ private fun MasaAssistantScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF8191B2)
             )
+            }
         }
     }
 }
