@@ -118,7 +118,7 @@ private fun MasaAssistantScreen(
     var languageTag by remember { mutableStateOf("ar-EG") }
     var voiceState by remember { mutableStateOf(VoiceSessionState.IDLE) }
     var voiceReplyRequested by remember { mutableStateOf(false) }
-    var voiceStatus by remember { mutableStateOf("الميكروفون لا يعمل إلا بعد ضغط زر الصوت ومنح الإذن.") }
+    var voiceStatus by remember { mutableStateOf("يعمل الميكروفون بعد ضغط زر الصوت ومنح الإذن فقط. قد تعالج خدمة التعرف التابعة للنظام الصوت وفق إعدادات الجهاز؛ يفضّل MASA التعرف دون اتصال عند توفره.") }
 
     val latestVoiceState = rememberUpdatedState(voiceState)
     val latestCancelVoice = rememberUpdatedState(onCancelVoice)
@@ -224,7 +224,7 @@ private fun MasaAssistantScreen(
         ) {
             startRecognition()
         } else {
-            voiceStatus = "سيطلب Android إذن الميكروفون لتشغيل التعرف الصوتي."
+            voiceStatus = "سيطلب Android إذن الميكروفون. سيُفضّل التعرف دون اتصال إذا كانت خدمة الجهاز تدعمه."
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
@@ -357,7 +357,7 @@ private fun MasaAssistantScreen(
                 color = if (voiceState == VoiceSessionState.ERROR) Color(0xFFFF9B9B) else Color(0xFF9FB2D5)
             )
             Text(
-                "الأوامر المحلية محدودة. لا يوجد استماع خفي أو تشغيل صوتي في الخلفية.",
+                "لا يوجد استماع خفي أو تسجيل مستمر. قد تعتمد خدمة التعرف على الكلام على مزود النظام وإعداداته.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF8191B2)
             )
