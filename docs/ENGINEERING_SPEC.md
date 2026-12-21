@@ -73,6 +73,7 @@ Use Android `SpeechRecognizer` through a platform adapter, with lifecycle-safe c
 - Show an obvious listening state and provide a stop/cancel action.
 - Prefer Arabic (Egyptian where supported) and English language options; expose language selection/fallback rather than silently changing language.
 - Do not assume on-device recognition is available on every Android device.
+- Request offline recognition where supported, but disclose that the installed Android recognition service may process audio according to its own provider and device settings.
 
 ### 4.2 Speech synthesis
 
