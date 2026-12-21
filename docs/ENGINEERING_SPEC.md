@@ -192,7 +192,7 @@ An MVP may be considered functionally implemented before a distributable package
 
 ## 13. Current implementation inventory
 
-The repository currently contains a Compose chat-style screen, an allow-listed Arabic/English intent parser/router, parser and router unit tests, a pure voice-session state reducer with tests, and Android SpeechRecognizer/TextToSpeech adapter classes. The speech adapters are not yet connected to UI controls or a permission-request flow; the manifest therefore still has no RECORD_AUDIO permission and end-user voice capture/output is not yet available. Provider integration, persistent memory, reminders, overlay, and device diagnostics are also not implemented.
+The repository contains a Compose chat-style screen, Arabic/English language selection, an allow-listed intent parser/router, parser/router unit tests, a pure voice-session state reducer with tests, and Android SpeechRecognizer/TextToSpeech adapters wired to a user-initiated voice flow. The microphone runtime permission is declared and requested only after the user presses the voice button. Active recognition and speech output are cancelled when the app leaves the foreground. Voice output uses the Android system voice for the selected language; a dedicated feminine-voice selection setting is not implemented yet. Provider integration, persistent memory, reminders, overlay, wake-word/background listening, and device diagnostics remain unimplemented.
 
 This inventory must be updated as code changes. Do not mark a feature complete based solely on a design, interface, stub, or successful compilation.
 
