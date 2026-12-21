@@ -7,20 +7,28 @@ class AssistantIntentParserTest {
     @Test fun recognizesEnglishSettingsCommands() {
         assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("open settings"))
         assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("  SETTINGS  "))
+        assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("Open Android Settings!"))
+        assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("settings, please"))
     }
 
     @Test fun recognizesArabicSettingsCommands() {
         assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("افتح الإعدادات"))
         assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("افتح الاعدادات"))
+        assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("افتح لي إعدادات الجهاز"))
+        assertEquals(AssistantIntent.OPEN_SETTINGS, AssistantIntentParser.parse("الإِعْدَادَات؟"))
     }
 
     @Test fun recognizesDeviceStatusWithoutExecutingIt() {
         assertEquals(AssistantIntent.CHECK_DEVICE_STATUS, AssistantIntentParser.parse("device status"))
+        assertEquals(AssistantIntent.CHECK_DEVICE_STATUS, AssistantIntentParser.parse("check my device status"))
         assertEquals(AssistantIntent.CHECK_DEVICE_STATUS, AssistantIntentParser.parse("حالة الجهاز"))
+        assertEquals(AssistantIntent.CHECK_DEVICE_STATUS, AssistantIntentParser.parse("اِفْحَصْ حَالَةَ الْجِهَاز"))
     }
 
     @Test fun rejectsUnknownAndEmptyCommands() {
         assertEquals(AssistantIntent.UNKNOWN, AssistantIntentParser.parse(""))
+        assertEquals(AssistantIntent.UNKNOWN, AssistantIntentParser.parse("   "))
         assertEquals(AssistantIntent.UNKNOWN, AssistantIntentParser.parse("send a message"))
+        assertEquals(AssistantIntent.UNKNOWN, AssistantIntentParser.parse("افتح الكاميرا"))
     }
 }
