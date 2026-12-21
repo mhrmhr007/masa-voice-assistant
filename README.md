@@ -18,7 +18,7 @@ Native Android assistant built with Kotlin and Jetpack Compose.
 - User-initiated speech recognition after an explicit Android microphone permission request.
 - Android TextToSpeech output for recognized voice interactions when the selected language is supported.
 - Lifecycle cancellation: active listening and speech output stop when the app leaves the foreground.
-- Unit tests for Arabic/English responses, action allow-listing, phrase normalization, command routing, and voice-session state transitions.
+- Unit tests for Arabic/English responses, mixed-script language detection, action allow-listing, phrase normalization, command routing, and voice-session state transitions.
 - GitHub Actions verification workflow that runs unit tests without packaging an APK.
 
 ## Not implemented yet
