@@ -113,7 +113,7 @@ private fun MasaAssistantScreen(
     val assistantEngine = remember { LocalAssistantEngine() }
     val messages = remember {
         mutableStateListOf(
-            ChatMessage("مرحباً، أنا MASA. يمكنك الكتابة أو استخدام زر الصوت بعد منح الإذن.", false)
+            ChatMessage("مرحباً، أنا MASA. / Hello, I'm MASA. يمكنك الكتابة أو استخدام زر الصوت بعد منح الإذن. / Type or tap Voice to begin.", false)
         )
     }
     var input by remember { mutableStateOf("") }
@@ -242,6 +242,7 @@ private fun MasaAssistantScreen(
         messages.add(ChatMessage(commandText, true))
         val response = assistantEngine.respond(commandText)
         val reply = response.text
+        val replyLanguageTag = if (commandText.any { it in '\u0600'..'\u06FF' }) "ar-EG" else "en-US"
         messages.add(ChatMessage(reply, false))
         input = ""
 
@@ -254,7 +255,7 @@ private fun MasaAssistantScreen(
                 voiceStatus = localized("جارٍ نطق الرد...", "Speaking response...")
                 val started = onSpeak(
                     reply,
-                    languageTag,
+                    replyLanguageTag,
                     {
                         voiceState = VoiceSessionReducer.reduce(
                             voiceState,
