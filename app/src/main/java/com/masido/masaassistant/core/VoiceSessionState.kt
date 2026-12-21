@@ -14,11 +14,12 @@ enum class VoiceSessionEvent {
     START_REQUESTED,
     PERMISSION_GRANTED,
     PERMISSION_DENIED,
-    LISTENING_STARTED,
     RESULT_RECEIVED,
     RECOGNITION_FAILED,
     RESPONSE_READY,
+    RESPONSE_DISPLAYED,
     SPEECH_FINISHED,
+    SPEECH_FAILED,
     CANCELLED_BY_USER,
     RESET
 }
@@ -45,7 +46,6 @@ object VoiceSessionReducer {
         }
 
         VoiceSessionState.LISTENING -> when (event) {
-            VoiceSessionEvent.LISTENING_STARTED -> state
             VoiceSessionEvent.RESULT_RECEIVED -> VoiceSessionState.PROCESSING
             VoiceSessionEvent.RECOGNITION_FAILED -> VoiceSessionState.ERROR
             VoiceSessionEvent.CANCELLED_BY_USER -> VoiceSessionState.CANCELLED
@@ -54,13 +54,16 @@ object VoiceSessionReducer {
 
         VoiceSessionState.PROCESSING -> when (event) {
             VoiceSessionEvent.RESPONSE_READY -> VoiceSessionState.SPEAKING
+            VoiceSessionEvent.RESPONSE_DISPLAYED -> VoiceSessionState.IDLE
             VoiceSessionEvent.CANCELLED_BY_USER -> VoiceSessionState.CANCELLED
-            VoiceSessionEvent.RECOGNITION_FAILED -> VoiceSessionState.ERROR
+            VoiceSessionEvent.RECOGNITION_FAILED,
+            VoiceSessionEvent.SPEECH_FAILED -> VoiceSessionState.ERROR
             else -> state
         }
 
         VoiceSessionState.SPEAKING -> when (event) {
             VoiceSessionEvent.SPEECH_FINISHED -> VoiceSessionState.IDLE
+            VoiceSessionEvent.SPEECH_FAILED -> VoiceSessionState.ERROR
             VoiceSessionEvent.CANCELLED_BY_USER -> VoiceSessionState.CANCELLED
             else -> state
         }
