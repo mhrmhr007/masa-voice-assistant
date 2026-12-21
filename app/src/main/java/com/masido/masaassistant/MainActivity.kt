@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.masido.masaassistant.core.AssistantCommand
-import com.masido.masaassistant.core.AssistantCommandRouter
+import com.masido.masaassistant.core.AssistantAction
+import com.masido.masaassistant.core.LocalAssistantEngine
 import com.masido.masaassistant.core.VoiceSessionEvent
 import com.masido.masaassistant.core.VoiceSessionReducer
 import com.masido.masaassistant.core.VoiceSessionState
@@ -107,6 +107,7 @@ private fun MasaAssistantScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val assistantEngine = remember { LocalAssistantEngine() }
     val messages = remember {
         mutableStateListOf(
             ChatMessage("مرحباً، أنا MASA. يمكنك الكتابة أو استخدام زر الصوت بعد منح الإذن.", false)
@@ -232,20 +233,13 @@ private fun MasaAssistantScreen(
         if (commandText.isEmpty()) return
 
         messages.add(ChatMessage(commandText, true))
-        val reply = when (AssistantCommandRouter.route(commandText)) {
-            AssistantCommand.OPEN_SETTINGS -> "سأفتح إعدادات Android."
-            AssistantCommand.DEVICE_STATUS_NOT_AVAILABLE ->
-                "فحص حالة الجهاز غير متاح بعد. لم أقرأ أي بيانات من جهازك."
-            AssistantCommand.SHOW_HELP ->
-                "أستطيع حالياً فتح إعدادات Android وعرض المساعدة. فحص الجهاز والذكاء الاصطناعي والذاكرة والتذكيرات قيد التطوير."
-            AssistantCommand.UNKNOWN ->
-                "لم أتعرف على الأمر. جرّب: افتح الإعدادات، حالة الجهاز، أو قل: مساعدة."
-        }
+        val response = assistantEngine.respond(commandText)
+        val reply = response.text
         messages.add(ChatMessage(reply, false))
         input = ""
 
         if (voiceReplyRequested) {
-            if (speechOutputReady && AssistantCommandRouter.route(commandText) != AssistantCommand.OPEN_SETTINGS) {
+            if (speechOutputReady && response.action == null) {
                 voiceState = VoiceSessionReducer.reduce(
                     voiceState,
                     VoiceSessionEvent.RESPONSE_READY
@@ -293,7 +287,7 @@ private fun MasaAssistantScreen(
             }
         }
 
-        if (AssistantCommandRouter.route(commandText) == AssistantCommand.OPEN_SETTINGS) {
+        if (response.action == AssistantAction.OPEN_SETTINGS) {
             onOpenSettings()
         }
     }
