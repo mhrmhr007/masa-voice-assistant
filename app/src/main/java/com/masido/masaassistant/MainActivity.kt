@@ -21,11 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -124,6 +126,7 @@ private fun MasaAssistantScreen(
     fun localized(arabic: String, english: String): String = if (isArabic) arabic else english
     var voiceState by remember { mutableStateOf(VoiceSessionState.IDLE) }
     var voiceReplyRequested by remember { mutableStateOf(false) }
+    var showMicRationale by remember { mutableStateOf(false) }
     var voiceStatus by remember {
         mutableStateOf("يعمل الميكروفون بعد ضغط زر الصوت ومنح الإذن فقط. قد تعالج خدمة التعرف التابعة للنظام الصوت وفق إعدادات الجهاز؛ يفضّل MASA التعرف دون اتصال عند توفره.")
     }
@@ -232,8 +235,8 @@ private fun MasaAssistantScreen(
         ) {
             startRecognition()
         } else {
-            voiceStatus = localized("سيطلب Android إذن الميكروفون. سيُفضّل التعرف دون اتصال إذا كانت خدمة الجهاز تدعمه.", "Android will request microphone permission. Offline recognition is preferred when supported.")
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            voiceStatus = localized("قبل تشغيل الصوت، يطلب MASA إذن الميكروفون لاستخدام التعرف على الكلام أثناء وجود التطبيق في الواجهة فقط.", "Before voice input starts, MASA requests microphone access for speech recognition while the app is in the foreground.")
+            showMicRationale = true
         }
     }
 
@@ -379,6 +382,49 @@ private fun MasaAssistantScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF8191B2)
             )
+            if (showMicRationale) {
+                AlertDialog(
+                    onDismissRequest = {
+                        showMicRationale = false
+                        voiceState = VoiceSessionReducer.reduce(
+                            voiceState,
+                            VoiceSessionEvent.CANCELLED_BY_USER
+                        )
+                        voiceStatus = localized("تم إلغاء طلب تشغيل الصوت. يمكنك الكتابة بدلاً من ذلك.", "Voice activation was cancelled. You can type instead.")
+                    },
+                    title = {
+                        Text(localized("إذن الميكروفون", "Microphone permission"))
+                    },
+                    text = {
+                        Text(
+                            localized(
+                                "يستخدم MASA الميكروفون فقط بعد ضغطك على زر الصوت. لا يبدأ الاستماع في الخلفية، ويمكنك رفض الإذن والاستمرار في الكتابة.",
+                                "MASA uses the microphone only after you press Voice. It does not listen in the background, and you can deny permission and continue typing."
+                            )
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showMicRationale = false
+                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }) {
+                            Text(localized("متابعة", "Continue"))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            showMicRationale = false
+                            voiceState = VoiceSessionReducer.reduce(
+                                voiceState,
+                                VoiceSessionEvent.CANCELLED_BY_USER
+                            )
+                            voiceStatus = localized("تم إلغاء طلب تشغيل الصوت. يمكنك الكتابة بدلاً من ذلك.", "Voice activation was cancelled. You can type instead.")
+                        }) {
+                            Text(localized("ليس الآن", "Not now"))
+                        }
+                    }
+                )
+            }
             }
         }
     }
