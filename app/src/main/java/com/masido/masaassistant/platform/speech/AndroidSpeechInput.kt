@@ -29,6 +29,7 @@ class AndroidSpeechInput(context: Context) {
             onFailure(SpeechRecognizer.ERROR_CLIENT)
             return
         }
+        release()
         if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -40,7 +41,6 @@ class AndroidSpeechInput(context: Context) {
             return
         }
 
-        release()
         val activeGeneration = ++sessionGeneration
         val activeRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
         recognizer = activeRecognizer
