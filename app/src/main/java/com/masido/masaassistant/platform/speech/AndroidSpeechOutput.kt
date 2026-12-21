@@ -36,17 +36,19 @@ class AndroidSpeechOutput(
                         override fun onDone(utteranceId: String?) {
                             if (utteranceId != activeUtteranceId) return
                             activeUtteranceId = null
-                            completion?.invoke()
+                            val callback = completion
                             completion = null
                             failure = null
+                            callback?.invoke()
                         }
 
                         override fun onError(utteranceId: String?) {
                             if (utteranceId != activeUtteranceId) return
                             activeUtteranceId = null
-                            failure?.invoke()
+                            val callback = failure
                             completion = null
                             failure = null
+                            callback?.invoke()
                         }
                     })
                 }
