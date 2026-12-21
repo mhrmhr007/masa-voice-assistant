@@ -48,6 +48,7 @@ class AndroidSpeechInput(context: Context) {
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     ?.trim()
+                release()
                 if (phrase.isNullOrEmpty()) {
                     onError(SpeechRecognizer.ERROR_NO_MATCH)
                 } else {
@@ -55,7 +56,10 @@ class AndroidSpeechInput(context: Context) {
                 }
             }
 
-            override fun onError(error: Int) = onError.invoke(error)
+            override fun onError(error: Int) {
+                release()
+                onError.invoke(error)
+            }
             override fun onReadyForSpeech(params: Bundle?) = Unit
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
