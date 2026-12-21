@@ -2,10 +2,14 @@ name: Android verification
 
 on:
   push:
-    branches: [main, migration/import-native-android-project]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
