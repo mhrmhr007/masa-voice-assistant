@@ -26,6 +26,7 @@ object AssistantIntentParser {
             "افتح الاعدادات",
             "افتح لي الاعدادات",
             "افتح اعدادات الجهاز",
+            "افتح لي اعدادات الجهاز",
             "الاعدادات" -> AssistantIntent.OPEN_SETTINGS
 
             "check device status",
