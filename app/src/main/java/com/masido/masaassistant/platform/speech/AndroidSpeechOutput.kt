@@ -17,23 +17,34 @@ class AndroidSpeechOutput(
     private val utteranceCounter = AtomicInteger()
     private var engine: TextToSpeech? = null
     private var initialized = false
+    private var released = false
+    private var activeUtteranceId: String? = null
     private var completion: (() -> Unit)? = null
     private var failure: (() -> Unit)? = null
 
     init {
         engine = TextToSpeech(context.applicationContext) { status ->
+            if (released) {
+                engine?.shutdown()
+                engine = null
+                return@TextToSpeech
+            }
             initialized = status == TextToSpeech.SUCCESS
             if (initialized) {
                 engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
 
                     override fun onDone(utteranceId: String?) {
+                        if (utteranceId != activeUtteranceId) return
+                        activeUtteranceId = null
                         completion?.invoke()
                         completion = null
                         failure = null
                     }
 
                     override fun onError(utteranceId: String?) {
+                        if (utteranceId != activeUtteranceId) return
+                        activeUtteranceId = null
                         failure?.invoke()
                         completion = null
                         failure = null
@@ -66,8 +77,10 @@ class AndroidSpeechOutput(
         completion = onComplete
         failure = onError
         val utteranceId = "masa-${utteranceCounter.incrementAndGet()}"
+        activeUtteranceId = utteranceId
         val result = activeEngine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         if (result != TextToSpeech.SUCCESS) {
+            activeUtteranceId = null
             completion = null
             failure = null
             onError()
@@ -78,11 +91,13 @@ class AndroidSpeechOutput(
 
     fun stop() {
         engine?.stop()
+        activeUtteranceId = null
         completion = null
         failure = null
     }
 
     fun release() {
+        released = true
         stop()
         engine?.shutdown()
         engine = null
