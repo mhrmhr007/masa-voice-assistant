@@ -15,5 +15,6 @@ class AssistantCommandRouterTest {
     @Test fun unknownCommandsRemainNonExecutable() {
         assertEquals(AssistantCommand.UNKNOWN, AssistantCommandRouter.route("send a message"))
         assertEquals(AssistantCommand.UNKNOWN, AssistantCommandRouter.route("افتح الكاميرا"))
+        assertEquals(AssistantCommand.SHOW_HELP, AssistantCommandRouter.route("ماذا تستطيع؟"))
     }
 }
