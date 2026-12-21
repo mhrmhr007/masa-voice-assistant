@@ -192,7 +192,7 @@ An MVP may be considered functionally implemented before a distributable package
 
 ## 13. Current implementation inventory
 
-At the time this specification was added, the repository contains a Compose chat-style screen, a small allow-listed intent parser/router for opening Android Settings and identifying an unsupported device-status request, and parser unit tests. Speech recognition, TTS, provider integration, persistent memory, reminders, overlay, and device diagnostics are not yet implemented. The manifest currently has no runtime permissions.
+The repository currently contains a Compose chat-style screen, an allow-listed Arabic/English intent parser/router, parser and router unit tests, a pure voice-session state reducer with tests, and Android SpeechRecognizer/TextToSpeech adapter classes. The speech adapters are not yet connected to UI controls or a permission-request flow; the manifest therefore still has no RECORD_AUDIO permission and end-user voice capture/output is not yet available. Provider integration, persistent memory, reminders, overlay, and device diagnostics are also not implemented.
 
 This inventory must be updated as code changes. Do not mark a feature complete based solely on a design, interface, stub, or successful compilation.
 
