@@ -14,11 +14,11 @@ Native Android assistant built with Kotlin and Jetpack Compose.
 
 - Native Android app scaffold (Kotlin, Compose Material 3).
 - Arabic/English chat-style text interface and language selection for speech.
-- Allow-listed local intent parser for opening Android Settings and identifying an unsupported device-status request.
+- Allow-listed local intent parser for opening Android Settings, showing supported capabilities, and identifying an unsupported device-status request.
 - User-initiated speech recognition after an explicit Android microphone permission request.
 - Android TextToSpeech output for recognized voice interactions when the selected language is supported.
 - Lifecycle cancellation: active listening and speech output stop when the app leaves the foreground.
-- Unit tests for intent parsing, command routing, and voice-session state transitions.
+- Unit tests for Arabic/English help and settings phrases, Unicode normalization, command routing, and voice-session state transitions.
 - GitHub Actions verification workflow that runs unit tests without packaging an APK.
 
 ## Not implemented yet
