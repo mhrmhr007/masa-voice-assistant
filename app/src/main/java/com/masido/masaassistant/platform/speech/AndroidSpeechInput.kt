@@ -22,20 +22,20 @@ class AndroidSpeechInput(context: Context) {
     fun start(
         languageTag: String,
         onResult: (String) -> Unit,
-        onError: (Int) -> Unit
+        onFailure: (Int) -> Unit
     ) {
         if (!isMainThread()) {
-            onError(SpeechRecognizer.ERROR_CLIENT)
+            onFailure(SpeechRecognizer.ERROR_CLIENT)
             return
         }
         if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            onError(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
+            onFailure(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
             return
         }
         if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
-            onError(SpeechRecognizer.ERROR_CLIENT)
+            onFailure(SpeechRecognizer.ERROR_CLIENT)
             return
         }
 
@@ -50,7 +50,7 @@ class AndroidSpeechInput(context: Context) {
                     ?.trim()
                 release()
                 if (phrase.isNullOrEmpty()) {
-                    onError(SpeechRecognizer.ERROR_NO_MATCH)
+                    onFailure(SpeechRecognizer.ERROR_NO_MATCH)
                 } else {
                     onResult(phrase)
                 }
@@ -58,7 +58,7 @@ class AndroidSpeechInput(context: Context) {
 
             override fun onError(error: Int) {
                 release()
-                onError.invoke(error)
+                onFailure(error)
             }
             override fun onReadyForSpeech(params: Bundle?) = Unit
             override fun onBeginningOfSpeech() = Unit
@@ -80,7 +80,7 @@ class AndroidSpeechInput(context: Context) {
             activeRecognizer.startListening(request)
         } catch (_: SecurityException) {
             release()
-            onError(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
+            onFailure(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
         } catch (_: RuntimeException) {
             release()
             onError(SpeechRecognizer.ERROR_CLIENT)
