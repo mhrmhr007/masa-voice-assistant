@@ -92,8 +92,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        speechInput.release()
-        speechOutput.release()
+        if (::speechInput.isInitialized) speechInput.release()
+        if (::speechOutput.isInitialized) speechOutput.release()
         super.onDestroy()
     }
 }
