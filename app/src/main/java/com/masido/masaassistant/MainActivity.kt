@@ -1,12 +1,17 @@
 package com.masido.masaassistant
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.SpeechRecognizer
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,45 +30,272 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.masido.masaassistant.core.AssistantCommand
 import com.masido.masaassistant.core.AssistantCommandRouter
+import com.masido.masaassistant.core.VoiceSessionEvent
+import com.masido.masaassistant.core.VoiceSessionReducer
+import com.masido.masaassistant.core.VoiceSessionState
+import com.masido.masaassistant.platform.speech.AndroidSpeechInput
+import com.masido.masaassistant.platform.speech.AndroidSpeechOutput
 
 private data class ChatMessage(val text: String, val fromUser: Boolean)
 
 class MainActivity : ComponentActivity() {
+    private lateinit var speechInput: AndroidSpeechInput
+    private lateinit var speechOutput: AndroidSpeechOutput
+    private val speechOutputReady = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        speechInput = AndroidSpeechInput(this)
+        speechOutput = AndroidSpeechOutput(this) { ready ->
+            speechOutputReady.value = ready
+        }
+
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 MasaAssistantScreen(
+                    speechOutputReady = speechOutputReady.value,
                     onOpenSettings = {
                         try {
                             startActivity(Intent(Settings.ACTION_SETTINGS))
                         } catch (_: ActivityNotFoundException) {
                             Toast.makeText(this, "تعذر فتح إعدادات الجهاز", Toast.LENGTH_SHORT).show()
                         }
-                    }
+                    },
+                    onStartVoice = { languageTag, onResult, onFailure ->
+                        speechInput.start(languageTag, onResult, onFailure)
+                    },
+                    onCancelVoice = { speechInput.cancel() },
+                    onSpeak = { text, languageTag, onComplete, onError ->
+                        speechOutput.speak(text, languageTag, onComplete, onError)
+                    },
+                    onStopSpeech = { speechOutput.stop() }
                 )
             }
         }
     }
+
+    override fun onDestroy() {
+        speechInput.release()
+        speechOutput.release()
+        super.onDestroy()
+    }
 }
 
 @Composable
-private fun MasaAssistantScreen(onOpenSettings: () -> Unit) {
+private fun MasaAssistantScreen(
+    speechOutputReady: Boolean,
+    onOpenSettings: () -> Unit,
+    onStartVoice: (String, (String) -> Unit, (Int) -> Unit) -> Unit,
+    onCancelVoice: () -> Unit,
+    onSpeak: (String, String, () -> Unit, () -> Unit) -> Boolean,
+    onStopSpeech: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val messages = remember {
-        mutableStateListOf(ChatMessage("مرحباً، أنا MASA. يمكنك تجربة الأوامر النصية المتاحة حالياً.", false))
+        mutableStateListOf(
+            ChatMessage("مرحباً، أنا MASA. يمكنك الكتابة أو استخدام زر الصوت بعد منح الإذن.", false)
+        )
     }
     var input by remember { mutableStateOf("") }
+    var languageTag by remember { mutableStateOf("ar-EG") }
+    var voiceState by remember { mutableStateOf(VoiceSessionState.IDLE) }
+    var voiceReplyRequested by remember { mutableStateOf(false) }
+    var voiceStatus by remember { mutableStateOf("الميكروفون لا يعمل إلا بعد ضغط زر الصوت ومنح الإذن.") }
+
+    val latestVoiceState = rememberUpdatedState(voiceState)
+    val latestCancelVoice = rememberUpdatedState(onCancelVoice)
+    val latestStopSpeech = rememberUpdatedState(onStopSpeech)
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP &&
+                (latestVoiceState.value == VoiceSessionState.LISTENING ||
+                    latestVoiceState.value == VoiceSessionState.SPEAKING)
+            ) {
+                latestCancelVoice.value()
+                latestStopSpeech.value()
+                voiceState = VoiceSessionReducer.reduce(
+                    latestVoiceState.value,
+                    VoiceSessionEvent.CANCELLED_BY_USER
+                )
+                voiceReplyRequested = false
+                voiceStatus = "تم إيقاف جلسة الصوت عند مغادرة التطبيق."
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            latestCancelVoice.value()
+            latestStopSpeech.value()
+        }
+    }
+
+    val startRecognition: () -> Unit = {
+        voiceState = VoiceSessionReducer.reduce(
+            voiceState,
+            VoiceSessionEvent.PERMISSION_GRANTED
+        )
+        voiceStatus = "جارٍ الاستماع... تحدث الآن."
+        onStartVoice(
+            languageTag,
+            { recognizedText ->
+                input = recognizedText
+                voiceState = VoiceSessionReducer.reduce(
+                    voiceState,
+                    VoiceSessionEvent.RESULT_RECEIVED
+                )
+                voiceReplyRequested = true
+                voiceStatus = "تم التعرف على الكلام. راجع النص ثم اضغط إرسال."
+            },
+            { errorCode ->
+                voiceState = VoiceSessionReducer.reduce(
+                    voiceState,
+                    VoiceSessionEvent.RECOGNITION_FAILED
+                )
+                voiceReplyRequested = false
+                voiceStatus = speechErrorMessage(errorCode)
+            }
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startRecognition()
+        } else {
+            voiceState = VoiceSessionReducer.reduce(
+                voiceState,
+                VoiceSessionEvent.PERMISSION_DENIED
+            )
+            voiceStatus = "لم يتم منح إذن الميكروفون. يمكنك الاستمرار في استخدام الكتابة."
+        }
+    }
+
+    fun beginVoiceSession() {
+        if (voiceState == VoiceSessionState.LISTENING) {
+            onCancelVoice()
+            voiceState = VoiceSessionReducer.reduce(
+                voiceState,
+                VoiceSessionEvent.CANCELLED_BY_USER
+            )
+            voiceReplyRequested = false
+            voiceStatus = "تم إيقاف الاستماع."
+            return
+        }
+
+        if (voiceState == VoiceSessionState.ERROR || voiceState == VoiceSessionState.CANCELLED) {
+            voiceState = VoiceSessionReducer.reduce(voiceState, VoiceSessionEvent.RESET)
+        } else if (voiceState != VoiceSessionState.IDLE) {
+            onCancelVoice()
+            onStopSpeech()
+            voiceState = VoiceSessionReducer.reduce(
+                voiceState,
+                VoiceSessionEvent.CANCELLED_BY_USER
+            )
+            voiceState = VoiceSessionReducer.reduce(voiceState, VoiceSessionEvent.RESET)
+        }
+
+        voiceReplyRequested = false
+        voiceState = VoiceSessionReducer.reduce(
+            voiceState,
+            VoiceSessionEvent.START_REQUESTED
+        )
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            startRecognition()
+        } else {
+            voiceStatus = "سيطلب Android إذن الميكروفون لتشغيل التعرف الصوتي."
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    fun sendMessage() {
+        val commandText = input.trim()
+        if (commandText.isEmpty()) return
+
+        messages.add(ChatMessage(commandText, true))
+        val reply = when (AssistantCommandRouter.route(commandText)) {
+            AssistantCommand.OPEN_SETTINGS -> "سأفتح إعدادات Android."
+            AssistantCommand.DEVICE_STATUS_NOT_AVAILABLE ->
+                "فحص حالة الجهاز غير متاح بعد. لم أقرأ أي بيانات من جهازك."
+            AssistantCommand.UNKNOWN ->
+                "لم أتعرف على الأمر. جرّب: افتح الإعدادات أو حالة الجهاز."
+        }
+        messages.add(ChatMessage(reply, false))
+        input = ""
+
+        if (voiceReplyRequested) {
+            if (speechOutputReady && AssistantCommandRouter.route(commandText) != AssistantCommand.OPEN_SETTINGS) {
+                voiceState = VoiceSessionReducer.reduce(
+                    voiceState,
+                    VoiceSessionEvent.RESPONSE_READY
+                )
+                val started = onSpeak(
+                    reply,
+                    languageTag,
+                    {
+                        voiceState = VoiceSessionReducer.reduce(
+                            voiceState,
+                            VoiceSessionEvent.SPEECH_FINISHED
+                        )
+                        voiceReplyRequested = false
+                        voiceStatus = "انتهى الرد الصوتي."
+                    },
+                    {
+                        voiceState = VoiceSessionReducer.reduce(
+                            voiceState,
+                            VoiceSessionEvent.SPEECH_FAILED
+                        )
+                        voiceReplyRequested = false
+                        voiceStatus = "تعذر تشغيل الصوت. الرد النصي متاح."
+                    }
+                )
+                if (!started) {
+                    voiceState = VoiceSessionReducer.reduce(
+                        voiceState,
+                        VoiceSessionEvent.SPEECH_FAILED
+                    )
+                    voiceReplyRequested = false
+                    voiceStatus = "خدمة النطق غير متاحة حالياً. الرد النصي متاح."
+                }
+            } else {
+                voiceState = VoiceSessionReducer.reduce(
+                    voiceState,
+                    VoiceSessionEvent.RESPONSE_DISPLAYED
+                )
+                voiceReplyRequested = false
+                voiceStatus = if (speechOutputReady) {
+                    "تم عرض الرد نصياً."
+                } else {
+                    "تم عرض الرد نصياً؛ خدمة النطق لم تجهز بعد."
+                }
+            }
+        }
+
+        if (AssistantCommandRouter.route(commandText) == AssistantCommand.OPEN_SETTINGS) {
+            onOpenSettings()
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF080D18)) {
         Column(
@@ -74,6 +306,16 @@ private fun MasaAssistantScreen(onOpenSettings: () -> Unit) {
                 Text("MASA", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 Text("مساعدك الشخصي — الوضع التجريبي", color = Color(0xFF9FB2D5))
             }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { languageTag = "ar-EG" }, enabled = languageTag != "ar-EG") {
+                    Text("العربية")
+                }
+                Button(onClick = { languageTag = "en-US" }, enabled = languageTag != "en-US") {
+                    Text("English")
+                }
+            }
+
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -88,6 +330,7 @@ private fun MasaAssistantScreen(onOpenSettings: () -> Unit) {
                     }
                 }
             }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -100,33 +343,39 @@ private fun MasaAssistantScreen(onOpenSettings: () -> Unit) {
                     placeholder = { Text("اكتب أمراً...") },
                     singleLine = true
                 )
-                Button(
-                    onClick = {
-                        val commandText = input.trim()
-                        if (commandText.isNotEmpty()) {
-                            messages.add(ChatMessage(commandText, true))
-                            when (AssistantCommandRouter.route(commandText)) {
-                                AssistantCommand.OPEN_SETTINGS -> {
-                                    messages.add(ChatMessage("سأفتح إعدادات Android.", false))
-                                    onOpenSettings()
-                                }
-                                AssistantCommand.DEVICE_STATUS_NOT_AVAILABLE ->
-                                    messages.add(ChatMessage("فحص حالة الجهاز غير متاح بعد. لم أقرأ أي بيانات من جهازك.", false))
-                                AssistantCommand.UNKNOWN ->
-                                    messages.add(ChatMessage("لم أتعرف على الأمر. جرّب: افتح الإعدادات أو حالة الجهاز.", false))
-                            }
-                            input = ""
-                        }
-                    },
-                    enabled = input.isNotBlank()
-                ) { Text("إرسال") }
+                Button(onClick = { beginVoiceSession() }) {
+                    Text(if (voiceState == VoiceSessionState.LISTENING) "إيقاف" else "صوت")
+                }
+                Button(onClick = { sendMessage() }, enabled = input.isNotBlank()) {
+                    Text("إرسال")
+                }
             }
-            Spacer(Modifier.height(2.dp))
+
             Text(
-                "الأوامر محلية ومحدودة؛ الصوت والذكاء السحابي والفقاعة العائمة لم تُفعّل بعد.",
+                voiceStatus,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (voiceState == VoiceSessionState.ERROR) Color(0xFFFF9B9B) else Color(0xFF9FB2D5)
+            )
+            Text(
+                "الأوامر المحلية محدودة. لا يوجد استماع خفي أو تشغيل صوتي في الخلفية.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF8191B2)
             )
         }
     }
+}
+
+private fun speechErrorMessage(errorCode: Int): String = when (errorCode) {
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+        "إذن الميكروفون غير متاح. يمكنك الاستمرار في استخدام الكتابة."
+    SpeechRecognizer.ERROR_NO_MATCH,
+    SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+        "لم أتعرف على الكلام. حاول مرة أخرى."
+    SpeechRecognizer.ERROR_NETWORK,
+    SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+    SpeechRecognizer.ERROR_SERVER ->
+        "خدمة التعرف على الصوت غير متاحة حالياً."
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
+        "خدمة التعرف على الصوت مشغولة. حاول بعد قليل."
+    else -> "تعذر تشغيل التعرف على الصوت. يمكنك الاستمرار في استخدام الكتابة."
 }
