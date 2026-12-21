@@ -49,4 +49,19 @@ class VoiceSessionReducerTest {
             VoiceSessionReducer.reduce(VoiceSessionState.IDLE, VoiceSessionEvent.PERMISSION_GRANTED)
         )
     }
+    @Test fun handlesTextFallbackAndSpeechOutputFailure() {
+        assertEquals(
+            VoiceSessionState.IDLE,
+            VoiceSessionReducer.reduce(VoiceSessionState.PROCESSING, VoiceSessionEvent.RESPONSE_DISPLAYED)
+        )
+        assertEquals(
+            VoiceSessionState.ERROR,
+            VoiceSessionReducer.reduce(VoiceSessionState.PROCESSING, VoiceSessionEvent.SPEECH_FAILED)
+        )
+        assertEquals(
+            VoiceSessionState.ERROR,
+            VoiceSessionReducer.reduce(VoiceSessionState.SPEAKING, VoiceSessionEvent.SPEECH_FAILED)
+        )
+    }
+
 }
