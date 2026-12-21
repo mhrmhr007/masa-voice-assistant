@@ -47,6 +47,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.masido.masaassistant.core.AssistantAction
+import com.masido.masaassistant.core.AssistantLanguage
+import com.masido.masaassistant.core.AssistantLanguageDetector
 import com.masido.masaassistant.core.LocalAssistantEngine
 import com.masido.masaassistant.core.VoiceSessionEvent
 import com.masido.masaassistant.core.VoiceSessionReducer
@@ -242,7 +244,7 @@ private fun MasaAssistantScreen(
         messages.add(ChatMessage(commandText, true))
         val response = assistantEngine.respond(commandText)
         val reply = response.text
-        val replyLanguageTag = if (commandText.any { it in '\u0600'..'\u06FF' }) "ar-EG" else "en-US"
+        val replyLanguageTag = if (AssistantLanguageDetector.detect(commandText) == AssistantLanguage.ARABIC) "ar-EG" else "en-US"
         messages.add(ChatMessage(reply, false))
         input = ""
 
