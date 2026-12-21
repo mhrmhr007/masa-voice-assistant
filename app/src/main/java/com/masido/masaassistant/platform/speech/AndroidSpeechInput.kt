@@ -96,13 +96,13 @@ class AndroidSpeechInput(context: Context) {
         if (!isMainThread()) return
         sessionGeneration++
         recognizer?.cancel()
-        sessionGeneration++
         recognizer?.destroy()
         recognizer = null
     }
 
     fun release() {
         if (!isMainThread()) return
+        sessionGeneration++
         recognizer?.destroy()
         recognizer = null
     }
