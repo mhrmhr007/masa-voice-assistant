@@ -66,12 +66,14 @@ class AndroidSpeechOutput(
         val activeEngine = engine ?: return false
         if (!initialized || text.isBlank()) return false
 
-        val locale = Locale.forLanguageTag(languageTag)
-        if (activeEngine.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) {
-            onError()
-            return false
-        }
-        if (activeEngine.setLanguage(locale) < TextToSpeech.LANG_AVAILABLE) {
+        val requestedLocale = Locale.forLanguageTag(languageTag)
+        val fallbackLocale = Locale(requestedLocale.language)
+        val selectedLocale = listOf(requestedLocale, fallbackLocale)
+            .distinct()
+            .firstOrNull { activeEngine.isLanguageAvailable(it) >= TextToSpeech.LANG_AVAILABLE }
+        if (selectedLocale == null ||
+            activeEngine.setLanguage(selectedLocale) < TextToSpeech.LANG_AVAILABLE
+        ) {
             onError()
             return false
         }
