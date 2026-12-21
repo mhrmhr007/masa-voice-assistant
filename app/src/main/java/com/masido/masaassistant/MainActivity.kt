@@ -118,9 +118,13 @@ private fun MasaAssistantScreen(
     }
     var input by remember { mutableStateOf("") }
     var languageTag by remember { mutableStateOf("ar-EG") }
+    val isArabic = languageTag == "ar-EG"
+    fun localized(arabic: String, english: String): String = if (isArabic) arabic else english
     var voiceState by remember { mutableStateOf(VoiceSessionState.IDLE) }
     var voiceReplyRequested by remember { mutableStateOf(false) }
-    var voiceStatus by remember { mutableStateOf("يعمل الميكروفون بعد ضغط زر الصوت ومنح الإذن فقط. قد تعالج خدمة التعرف التابعة للنظام الصوت وفق إعدادات الجهاز؛ يفضّل MASA التعرف دون اتصال عند توفره.") }
+    var voiceStatus by remember {
+        mutableStateOf("يعمل الميكروفون بعد ضغط زر الصوت ومنح الإذن فقط. قد تعالج خدمة التعرف التابعة للنظام الصوت وفق إعدادات الجهاز؛ يفضّل MASA التعرف دون اتصال عند توفره.")
+    }
 
     val latestVoiceState = rememberUpdatedState(voiceState)
     val latestCancelVoice = rememberUpdatedState(onCancelVoice)
@@ -139,7 +143,7 @@ private fun MasaAssistantScreen(
                     VoiceSessionEvent.CANCELLED_BY_USER
                 )
                 voiceReplyRequested = false
-                voiceStatus = "تم إيقاف جلسة الصوت عند مغادرة التطبيق."
+                voiceStatus = localized("تم إيقاف جلسة الصوت عند مغادرة التطبيق.", "The voice session stopped when the app left the foreground.")
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -155,7 +159,7 @@ private fun MasaAssistantScreen(
             voiceState,
             VoiceSessionEvent.PERMISSION_GRANTED
         )
-        voiceStatus = "جارٍ الاستماع... تحدث الآن."
+        voiceStatus = localized("جارٍ الاستماع... تحدث الآن.", "Listening... speak now.")
         onStartVoice(
             languageTag,
             { recognizedText ->
@@ -165,7 +169,7 @@ private fun MasaAssistantScreen(
                     VoiceSessionEvent.RESULT_RECEIVED
                 )
                 voiceReplyRequested = true
-                voiceStatus = "تم التعرف على الكلام. راجع النص ثم اضغط إرسال."
+                voiceStatus = localized("تم التعرف على الكلام. راجع النص ثم اضغط إرسال.", "Speech recognized. Review the text, then tap Send.")
             },
             { errorCode ->
                 voiceState = VoiceSessionReducer.reduce(
@@ -173,7 +177,7 @@ private fun MasaAssistantScreen(
                     VoiceSessionEvent.RECOGNITION_FAILED
                 )
                 voiceReplyRequested = false
-                voiceStatus = speechErrorMessage(errorCode)
+                voiceStatus = speechErrorMessage(errorCode, isArabic)
             }
         )
     }
@@ -188,7 +192,7 @@ private fun MasaAssistantScreen(
                 voiceState,
                 VoiceSessionEvent.PERMISSION_DENIED
             )
-            voiceStatus = "لم يتم منح إذن الميكروفون. يمكنك الاستمرار في استخدام الكتابة."
+            voiceStatus = localized("لم يتم منح إذن الميكروفون. يمكنك الاستمرار في استخدام الكتابة.", "Microphone permission was denied. You can continue typing.")
         }
     }
 
@@ -200,7 +204,7 @@ private fun MasaAssistantScreen(
                 VoiceSessionEvent.CANCELLED_BY_USER
             )
             voiceReplyRequested = false
-            voiceStatus = "تم إيقاف الاستماع."
+            voiceStatus = localized("تم إيقاف الاستماع.", "Listening stopped.")
             return
         }
 
@@ -226,7 +230,7 @@ private fun MasaAssistantScreen(
         ) {
             startRecognition()
         } else {
-            voiceStatus = "سيطلب Android إذن الميكروفون. سيُفضّل التعرف دون اتصال إذا كانت خدمة الجهاز تدعمه."
+            voiceStatus = localized("سيطلب Android إذن الميكروفون. سيُفضّل التعرف دون اتصال إذا كانت خدمة الجهاز تدعمه.", "Android will request microphone permission. Offline recognition is preferred when supported.")
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
@@ -247,7 +251,7 @@ private fun MasaAssistantScreen(
                     voiceState,
                     VoiceSessionEvent.RESPONSE_READY
                 )
-                voiceStatus = "جارٍ نطق الرد..."
+                voiceStatus = localized("جارٍ نطق الرد...", "Speaking response...")
                 val started = onSpeak(
                     reply,
                     languageTag,
@@ -257,7 +261,7 @@ private fun MasaAssistantScreen(
                             VoiceSessionEvent.SPEECH_FINISHED
                         )
                         voiceReplyRequested = false
-                        voiceStatus = "انتهى الرد الصوتي."
+                        voiceStatus = localized("انتهى الرد الصوتي.", "Spoken response finished.")
                     },
                     {
                         voiceState = VoiceSessionReducer.reduce(
@@ -265,7 +269,7 @@ private fun MasaAssistantScreen(
                             VoiceSessionEvent.SPEECH_FAILED
                         )
                         voiceReplyRequested = false
-                        voiceStatus = "تعذر تشغيل الصوت. الرد النصي متاح."
+                        voiceStatus = localized("تعذر تشغيل الصوت. الرد النصي متاح.", "Speech output failed. The text reply is available.")
                     }
                 )
                 if (!started) {
@@ -274,7 +278,7 @@ private fun MasaAssistantScreen(
                         VoiceSessionEvent.SPEECH_FAILED
                     )
                     voiceReplyRequested = false
-                    voiceStatus = "خدمة النطق غير متاحة حالياً. الرد النصي متاح."
+                    voiceStatus = localized("خدمة النطق غير متاحة حالياً. الرد النصي متاح.", "Speech output is unavailable. The text reply is available.")
                 }
             } else {
                 voiceState = VoiceSessionReducer.reduce(
@@ -283,9 +287,9 @@ private fun MasaAssistantScreen(
                 )
                 voiceReplyRequested = false
                 voiceStatus = if (speechOutputReady) {
-                    "تم عرض الرد نصياً."
+                    localized("تم عرض الرد نصياً.", "Reply displayed as text.")
                 } else {
-                    "تم عرض الرد نصياً؛ خدمة النطق لم تجهز بعد."
+                    localized("تم عرض الرد نصياً؛ خدمة النطق لم تجهز بعد.", "Reply displayed as text; speech output is not ready yet.")
                 }
             }
         }
@@ -309,14 +313,20 @@ private fun MasaAssistantScreen(
         ) {
             Column(horizontalAlignment = Alignment.Start) {
                 Text("MASA", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                Text("مساعدك الشخصي — الوضع التجريبي", color = Color(0xFF9FB2D5))
+                Text(localized("مساعدك الشخصي — الوضع التجريبي", "Your personal assistant — preview"), color = Color(0xFF9FB2D5))
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { languageTag = "ar-EG" }, enabled = languageTag != "ar-EG") {
+                Button(onClick = {
+                    languageTag = "ar-EG"
+                    voiceStatus = "تم اختيار العربية المصرية للتعرف الصوتي."
+                }, enabled = languageTag != "ar-EG") {
                     Text("العربية")
                 }
-                Button(onClick = { languageTag = "en-US" }, enabled = languageTag != "en-US") {
+                Button(onClick = {
+                    languageTag = "en-US"
+                    voiceStatus = "English selected for speech recognition."
+                }, enabled = languageTag != "en-US") {
                     Text("English")
                 }
             }
@@ -345,14 +355,14 @@ private fun MasaAssistantScreen(
                     value = input,
                     onValueChange = { input = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("اكتب أمراً...") },
+                    placeholder = { Text(localized("اكتب أمراً...", "Type a command...")) },
                     singleLine = true
                 )
                 Button(onClick = { beginVoiceSession() }) {
-                    Text(if (voiceState == VoiceSessionState.LISTENING) "إيقاف" else "صوت")
+                    Text(if (voiceState == VoiceSessionState.LISTENING) localized("إيقاف", "Stop") else localized("صوت", "Voice"))
                 }
                 Button(onClick = { sendMessage() }, enabled = input.isNotBlank()) {
-                    Text("إرسال")
+                    Text(localized("إرسال", "Send"))
                 }
             }
 
@@ -362,7 +372,7 @@ private fun MasaAssistantScreen(
                 color = if (voiceState == VoiceSessionState.ERROR) Color(0xFFFF9B9B) else Color(0xFF9FB2D5)
             )
             Text(
-                "لا يوجد استماع خفي أو تسجيل مستمر. قد تعتمد خدمة التعرف على الكلام على مزود النظام وإعداداته.",
+                localized("لا يوجد استماع خفي أو تسجيل مستمر. قد تعتمد خدمة التعرف على الكلام على مزود النظام وإعداداته.", "No hidden listening or continuous recording. Speech recognition may depend on your system provider and its settings."),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF8191B2)
             )
@@ -371,17 +381,17 @@ private fun MasaAssistantScreen(
     }
 }
 
-private fun speechErrorMessage(errorCode: Int): String = when (errorCode) {
+private fun speechErrorMessage(errorCode: Int, isArabic: Boolean): String = when (errorCode) {
     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-        "إذن الميكروفون غير متاح. يمكنك الاستمرار في استخدام الكتابة."
+        if (isArabic) "إذن الميكروفون غير متاح. يمكنك الاستمرار في استخدام الكتابة." else "Microphone permission is unavailable. You can continue typing."
     SpeechRecognizer.ERROR_NO_MATCH,
     SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-        "لم أتعرف على الكلام. حاول مرة أخرى."
+        if (isArabic) "لم أتعرف على الكلام. حاول مرة أخرى." else "I could not recognize speech. Please try again."
     SpeechRecognizer.ERROR_NETWORK,
     SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
     SpeechRecognizer.ERROR_SERVER ->
-        "خدمة التعرف على الصوت غير متاحة حالياً."
+        if (isArabic) "خدمة التعرف على الصوت غير متاحة حالياً." else "Speech recognition is currently unavailable."
     SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
-        "خدمة التعرف على الصوت مشغولة. حاول بعد قليل."
-    else -> "تعذر تشغيل التعرف على الصوت. يمكنك الاستمرار في استخدام الكتابة."
+        if (isArabic) "خدمة التعرف على الصوت مشغولة. حاول بعد قليل." else "Speech recognition is busy. Try again shortly."
+    else -> if (isArabic) "تعذر تشغيل التعرف على الصوت. يمكنك الاستمرار في استخدام الكتابة." else "Speech recognition failed. You can continue typing."
 }
