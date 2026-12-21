@@ -18,6 +18,7 @@ import android.speech.SpeechRecognizer
 class AndroidSpeechInput(context: Context) {
     private val appContext = context.applicationContext
     private var recognizer: SpeechRecognizer? = null
+    private var sessionGeneration = 0
 
     fun start(
         languageTag: String,
@@ -40,10 +41,12 @@ class AndroidSpeechInput(context: Context) {
         }
 
         release()
+        val activeGeneration = ++sessionGeneration
         val activeRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
         recognizer = activeRecognizer
         activeRecognizer.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
+                if (activeGeneration != sessionGeneration) return
                 val phrase = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
@@ -57,6 +60,7 @@ class AndroidSpeechInput(context: Context) {
             }
 
             override fun onError(error: Int) {
+                if (activeGeneration != sessionGeneration) return
                 release()
                 onFailure(error)
             }
@@ -90,8 +94,11 @@ class AndroidSpeechInput(context: Context) {
 
     fun cancel() {
         if (!isMainThread()) return
+        sessionGeneration++
         recognizer?.cancel()
-        release()
+        sessionGeneration++
+        recognizer?.destroy()
+        recognizer = null
     }
 
     fun release() {
