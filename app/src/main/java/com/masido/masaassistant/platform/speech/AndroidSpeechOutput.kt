@@ -27,31 +27,31 @@ class AndroidSpeechOutput(
             if (released) {
                 engine?.shutdown()
                 engine = null
-                return@TextToSpeech
-            }
-            initialized = status == TextToSpeech.SUCCESS
-            if (initialized) {
-                engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) = Unit
+            } else {
+                initialized = status == TextToSpeech.SUCCESS
+                if (initialized) {
+                    engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) = Unit
 
-                    override fun onDone(utteranceId: String?) {
-                        if (utteranceId != activeUtteranceId) return
-                        activeUtteranceId = null
-                        completion?.invoke()
-                        completion = null
-                        failure = null
-                    }
+                        override fun onDone(utteranceId: String?) {
+                            if (utteranceId != activeUtteranceId) return
+                            activeUtteranceId = null
+                            completion?.invoke()
+                            completion = null
+                            failure = null
+                        }
 
-                    override fun onError(utteranceId: String?) {
-                        if (utteranceId != activeUtteranceId) return
-                        activeUtteranceId = null
-                        failure?.invoke()
-                        completion = null
-                        failure = null
-                    }
-                })
+                        override fun onError(utteranceId: String?) {
+                            if (utteranceId != activeUtteranceId) return
+                            activeUtteranceId = null
+                            failure?.invoke()
+                            completion = null
+                            failure = null
+                        }
+                    })
+                }
+                onInitialized(initialized)
             }
-            onInitialized(initialized)
         }
     }
 
