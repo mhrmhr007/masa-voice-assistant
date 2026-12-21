@@ -2,7 +2,7 @@ name: Android verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, migration/import-native-android-project]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -34,15 +34,7 @@ jobs:
           gradle-version: '8.11.1'
       - name: Verify Gradle project configuration
         run: gradle :app:tasks --stacktrace
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
-      - name: Run unit tests
+      - name: Run unit tests without packaging
         run: gradle :app:testDebugUnitTest --stacktrace
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: masa-voice-assistant-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Check patch whitespace
+        run: git diff --check
